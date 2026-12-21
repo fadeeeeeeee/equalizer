@@ -168,9 +168,10 @@ const filters=FREQS.map((f,i)=>{
 const comp=ctx.createDynamicsCompressor();
 comp.threshold.value=-3;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=0.003;comp.release.value=0.1;
 const master=ctx.createGain();master.gain.value=0.9;
+const pauseG=ctx.createGain();
 const analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0.8;
 filters.reduce((a,b)=>{a.connect(b);return b;});
-filters[filters.length-1].connect(comp);comp.connect(master);master.connect(analyser);analyser.connect(ctx.destination);
+filters[filters.length-1].connect(comp);comp.connect(master);master.connect(pauseG);pauseG.connect(analyser);analyser.connect(ctx.destination);
 
 const fmt=f=>f>=1000?(f/1000)+"k":f;
 const bandsEl=$("bands");
@@ -256,7 +257,7 @@ function stopCapture(){
   if(!stream)return;
   stream.getTracks().forEach(t=>t.stop());
   src&&src.disconnect();src=null;stream=null;
-  $("start").disabled=false;$("stop").disabled=true;$("fsbtn").disabled=true;$("pipbtn").disabled=true;setState(false);kickS=0;
+  $("start").disabled=false;$("stop").disabled=true;$("fsbtn").disabled=true;$("pipbtn").disabled=true;setState(false);kickS=0;setPaused(false);
   if(document.fullscreenElement)document.exitFullscreen();
   if(pipWin)pipWin.close();
   document.documentElement.style.setProperty("--kick",0);
@@ -495,12 +496,18 @@ syncModeButtons();
 
 /* ---------- Mini window (Document Picture-in-Picture) ---------- */
 const pipOK="documentPictureInPicture" in window;
-let pipWin=null,pipLabelEl=null,pipT;
+let pipWin=null,pipLabelEl=null,pzEl=null,pipT,paused=false,clickT=null;
 if(!pipOK)$("pipbtn").title="Needs Chrome or Edge 116 or newer";
-function pipLabel(){
+function pipLabel(txt){
   if(!pipLabelEl)return;
-  pipLabelEl.textContent=MODES[mode];pipLabelEl.classList.add("on");
-  clearTimeout(pipT);pipT=setTimeout(()=>pipLabelEl&&pipLabelEl.classList.remove("on"),1200);
+  pipLabelEl.textContent=paused?"Paused":(txt||MODES[mode]);
+  if(pzEl)pzEl.classList.toggle("on",paused);
+  pipLabelEl.classList.add("on");clearTimeout(pipT);
+  if(!paused)pipT=setTimeout(()=>pipLabelEl&&pipLabelEl.classList.remove("on"),1200);
+}
+function setPaused(v){
+  paused=v;pauseG.gain.setTargetAtTime(v?0:1,ctx.currentTime,0.03);
+  pipLabel(v?"":"Playing");
 }
 $("pipbtn").onclick=async()=>{
   if(pipWin){pipWin.close();return;}
@@ -509,14 +516,19 @@ $("pipbtn").onclick=async()=>{
   catch(e){pipWin=null;say("Couldn’t open the mini window. Try again.","err");return;}
   const d=pipWin.document;d.title="Tab EQ";
   const st=d.createElement("style");
-  st.textContent="html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100%;height:100%;cursor:pointer}.l{position:fixed;left:10px;bottom:8px;font:600 12px system-ui,sans-serif;color:#dcd8cc;opacity:0;transition:opacity .3s;pointer-events:none}.l.on{opacity:.9}";
+  st.textContent="html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100%;height:100%;cursor:pointer}.l{position:fixed;left:10px;bottom:8px;font:600 12px system-ui,sans-serif;color:#dcd8cc;opacity:0;transition:opacity .3s;pointer-events:none}.l.on{opacity:.9}.pz{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}.pz.on{display:flex}.pz i{width:14px;height:46px;background:#dcd8cc;margin:0 7px;opacity:.9}";
   const c=d.createElement("canvas"),pg=c.getContext("2d"),lab=d.createElement("div");lab.className="l";
-  d.head.append(st);d.body.append(c,lab);pipLabelEl=lab;
+  const pz=d.createElement("div");pz.className="pz";pz.innerHTML="<i></i><i></i>";
+  d.head.append(st);d.body.append(c,lab,pz);pipLabelEl=lab;pzEl=pz;
   const fit=()=>{const k=pipWin.devicePixelRatio||1;c.width=Math.max(2,Math.floor(c.clientWidth*k));c.height=Math.max(2,Math.floor(c.clientHeight*k));needClear=true;};
   pipWin.addEventListener("resize",fit);fit();
-  c.addEventListener("click",()=>setMode(mode+1));
+  /* one click pauses or resumes the sound, two quick clicks change the visual */
+  c.addEventListener("click",()=>{
+    if(clickT){clearTimeout(clickT);clickT=null;setMode(mode+1);}
+    else clickT=setTimeout(()=>{clickT=null;setPaused(!paused);},250);
+  });
   const w=pipWin;
-  w.addEventListener("pagehide",()=>{if(pipWin===w){pipWin=null;pipLabelEl=null;}$("pipbtn").textContent="Mini window";needClear=true;});
+  w.addEventListener("pagehide",()=>{if(pipWin===w){pipWin=null;pipLabelEl=null;pzEl=null;}$("pipbtn").textContent="Mini window";needClear=true;});
   $("pipbtn").textContent="Close mini window";
   /* the mini window runs its own animation loop, so it keeps moving while this tab is hidden */
   const loop=()=>{if(pipWin!==w)return;sample();drawViz(pg,c.width,c.height,w.devicePixelRatio||1);w.requestAnimationFrame(loop);};
