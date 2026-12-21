@@ -80,7 +80,6 @@ footer{margin-top:28px;color:var(--muted);font-size:.8rem}
 .cover[hidden]{display:none}
 #coverMini{width:120px;height:120px;border:1px solid var(--line);transition:filter .15s;cursor:default}
 #coverMini:hover{filter:invert(1)}
-.cover span{color:var(--muted);font-size:.8rem}
 #fs{display:none;position:fixed;inset:0;background:#000;color:var(--ink)}
 #fs.idle{cursor:none}
 #fscv{display:block;width:100%;height:100%}
@@ -120,7 +119,7 @@ footer{margin-top:28px;color:var(--muted);font-size:.8rem}
     <p class="hint">Open the link and press play. Then capture, choose <b>Chrome Tab</b>, select the music tab and turn on <b>Also share tab audio</b>. Don’t pick this tab.</p>
     <div class="status" id="linkStatus" role="status"></div>
     <div class="status" id="status" role="status"></div>
-    <div class="cover" id="coverBox" hidden><canvas id="coverMini" width="240" height="240" title="Photocopy of the cover art"></canvas><span>Cover art, photocopied</span></div>
+    <div class="cover" id="coverBox" hidden><canvas id="coverMini" width="240" height="240" title="Photocopy of the cover art"></canvas></div>
   </div>
 
   <div class="console">
@@ -449,13 +448,12 @@ function drawViz(g,W,H,r){
       const ar=cover.w/cover.h;let ph=H*0.74,pw=ph*ar;if(pw>W*0.84){pw=W*0.84;ph=pw/ar;}
       if(kick>prevKick+0.12&&kick>0.3)cover.jolt=kick;
       cover.jolt=(cover.jolt||0)*0.8;
-      const jx=(Math.random()-0.5)*cover.jolt*M*0.04,jy=(Math.random()-0.5)*cover.jolt*M*0.04,sc=1+kick*0.05;
+      const jx=(Math.random()-0.5)*cover.jolt*M*0.012,jy=(Math.random()-0.5)*cover.jolt*M*0.012,sc=1+kick*0.015;
       const S=40,sh=cover.h/S,dh=ph/S;
-      const off=Array.from({length:S},()=>Math.random()<0.5?(Math.random()-0.5)*pw*0.3*kick:0);
+      const off=Array.from({length:S},()=>Math.random()<0.25?(Math.random()-0.5)*pw*0.07*kick:0);
       g.save();g.translate(W/2+jx,H/2+jy);g.scale(sc,sc);
       const strips=(img,shift)=>{for(let k=0;k<S;k++)g.drawImage(img,0,k*sh,cover.w,Math.min(sh+1,cover.h-k*sh),-pw/2+shift+off[k],-ph/2+k*dh,pw,dh+1);};
-      if(cover.red)strips(cover.red,(5+kick*26)*r);
-      strips(cover.bone,0);
+      strips(cover.color,0);
       g.restore();
     }
   }
@@ -562,6 +560,7 @@ async function findCover(u){
 function buildCover(im,crop){
   const W=520,H=Math.max(2,Math.round(W*crop.sh/crop.sw));
   const mk=()=>{const c=document.createElement("canvas");c.width=W;c.height=H;return c;};
+  const color=mk();color.getContext("2d").drawImage(im,crop.sx,crop.sy,crop.sw,crop.sh,0,0,W,H);
   const base=mk(),bx=base.getContext("2d",{willReadFrequently:true});
   bx.drawImage(im,crop.sx,crop.sy,crop.sw,crop.sh,0,0,W,H);
   let d;
@@ -570,7 +569,7 @@ function buildCover(im,crop){
     /* the image host blocked pixel access, so fall back to a plain high-contrast filter */
     bx.clearRect(0,0,W,H);bx.filter="grayscale(1) contrast(5) brightness(1.15)";
     bx.drawImage(im,crop.sx,crop.sy,crop.sw,crop.sh,0,0,W,H);
-    return{bone:base,red:null,w:W,h:H};
+    return{bone:base,red:null,color,w:W,h:H};
   }
   const p=d.data,bone=mk(),red=mk();
   const bi=bone.getContext("2d").createImageData(W,H),ri=red.getContext("2d").createImageData(W,H);
@@ -583,7 +582,7 @@ function buildCover(im,crop){
     }
   }
   bone.getContext("2d").putImageData(bi,0,0);red.getContext("2d").putImageData(ri,0,0);
-  return{bone,red,w:W,h:H};
+  return{bone,red,color,w:W,h:H};
 }
 function showCover(){
   const c=$("coverMini"),x=c.getContext("2d"),sq=Math.min(cover.w,cover.h);
