@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tab EQ – equalize any music tab live</title>
+<meta name="description" content="Paste a YouTube or Spotify link, capture the tab’s sound, and shape it with a live 10-band equalizer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#e8ece4; --panel:#f6f7f2; --ink:#1a2a30; --muted:#5b6b70;
+  --line:#c9d0c6; --accent:#2a4bff; --warn:#b3341a;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+body{margin:0;padding:clamp(20px,4vw,56px)}
+main{max-width:980px;margin:0 auto}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);line-height:.95;letter-spacing:-.03em;font-weight:800;margin:0 0 14px}
+.lede{max-width:52ch;color:var(--muted);font-size:1.1rem;line-height:1.5;margin:0 0 36px}
+section{border-top:1px solid var(--line);padding:22px 0}
+.step{display:grid;grid-template-columns:44px 1fr;gap:6px 14px}
+.step>.n{font-weight:800;font-size:1.6rem;color:var(--accent);line-height:1.1}
+h2{margin:0 0 6px;font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+p{margin:0 0 12px;line-height:1.5;max-width:62ch}
+.hint{color:var(--muted);font-size:.95rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+input[type=url]{flex:1 1 280px;min-width:0;font:inherit;padding:12px 14px;border:1.5px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink)}
+button{font:inherit;font-weight:600;padding:12px 18px;border-radius:6px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button.go{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.status{min-height:1.4em;font-size:.95rem;margin-top:10px}
+.status.err{color:var(--warn)} .status.ok{color:#1d6b3a}
+.console{background:var(--panel);border:1.5px solid var(--ink);border-radius:10px;padding:16px;margin-top:6px}
+canvas{display:block;width:100%;height:220px}
+.bands{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+.band{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.band output{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;min-height:1.2em}
+input[type=range]{accent-color:var(--accent)}
+input[type=range].v{writing-mode:vertical-lr;direction:rtl;height:170px;width:26px;margin:0}
+.tools{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.tools label{display:flex;gap:8px;align-items:center;font-size:.95rem}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets button{padding:7px 12px;font-size:.9rem;background:transparent;color:var(--ink);border-width:1px}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.notice{background:#fbe9e4;border:1.5px solid var(--warn);color:var(--warn);padding:12px 14px;border-radius:6px;margin-bottom:20px;display:none}
+footer{margin-top:30px;color:var(--muted);font-size:.85rem;max-width:62ch}
+@media (max-width:560px){.step{grid-template-columns:1fr}input[type=range].v{height:140px}.band{font-size:.68rem}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tab EQ</h1>
+  <p class="lede">Play music in another tab, capture its sound here, and shape it with a live 10-band equalizer.</p>
+  <div class="notice" id="unsupported">This browser can’t capture tab audio. Use Chrome or Edge on a desktop or laptop.</div>
+
+  <section class="step">
+    <div class="n">1</div>
+    <div>
+      <h2>Paste a link</h2>
+      <p class="hint">YouTube, YouTube Music or Spotify. It opens in a new tab so you can start playing it.</p>
+      <div class="row">
+        <input type="url" id="link" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube or Spotify link">
+        <button id="open" class="alt">Open in new tab</button>
+      </div>
+      <div class="status" id="linkStatus" role="status"></div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="n">2</div>
+    <div>
+      <h2>Capture its sound</h2>
+      <p class="hint">Click capture, choose the <b>Chrome Tab</b> option, select the music tab, and turn on <b>Also share tab audio</b>. Don’t pick this tab.</p>
+      <div class="row">
+        <button id="start" class="go">Capture tab audio</button>
+        <button id="stop" class="alt" disabled>Stop</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="n">3</div>
+    <div>
+      <h2>Shape the sound</h2>
+      <div class="console">
+        <canvas id="viz" aria-label="Live spectrum with equalizer curve"></canvas>
+        <div class="bands" id="bands"></div>
+        <div class="tools">
+          <div class="presets" id="presets"></div>
+          <label><input type="checkbox" id="bypass"> Bypass EQ</label>
+          <label>Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volume"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Everything runs in your browser. Audio never leaves your device. Your original tab may keep playing out loud, so mute it if you hear an echo.</footer>
+</main>
+
+<script>
+const FREQS=[32,64,125,250,500,1000,2000,4000,8000,16000];
+const PRESETS={
+  Flat:[0,0,0,0,0,0,0,0,0,0],
+  "Bass boost":[7,6,4,2,0,0,0,0,0,0],
+  "Strong bass":[12,11,8,4,1,0,0,0,0,0],
+  "Treble boost":[0,0,0,0,0,1,3,5,6,6],
+  Vocal:[-3,-2,-1,1,3,4,3,1,0,-1],
+  Loudness:[6,4,1,0,-1,0,1,3,5,4],
+  Electronic:[5,4,1,0,-2,2,1,3,4,5]
+};
+const $=id=>document.getElementById(id);
+let ctx,src,filters=[],comp,master,analyser,stream,raf,vals=PRESETS.Flat.slice();
+
+const fmt=f=>f>=1000?(f/1000)+"k":f;
+const bandsEl=$("bands");
+FREQS.forEach((f,i)=>{
+  const d=document.createElement("div");d.className="band";
+  d.innerHTML=`<output id="o${i}">0</output><input class="v" type="range" min="-12" max="12" step="0.5" value="0" id="s${i}" aria-label="${fmt(f)} Hz gain"><span>${fmt(f)}</span>`;
+  bandsEl.appendChild(d);
+  d.querySelector("input").addEventListener("input",e=>{vals[i]=+e.target.value;markPreset(null);apply();});
+});
+const presetsEl=$("presets");
+Object.keys(PRESETS).forEach(name=>{
+  const b=document.createElement("button");b.textContent=name;b.setAttribute("aria-pressed",name==="Flat");
+  b.onclick=()=>{vals=PRESETS[name].slice();FREQS.forEach((_,i)=>$("s"+i).value=vals[i]);markPreset(name);apply();};
+  presetsEl.appendChild(b);
+});
+function markPreset(n){[...presetsEl.children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===n));}
+function apply(){
+  const off=$("bypass").checked;
+  vals.forEach((v,i)=>{
+    $("o"+i).textContent=(v>0?"+":"")+v;
+    if(filters[i])filters[i].gain.setTargetAtTime(off?0:v,ctx.currentTime,0.02);
+  });
+}
+$("bypass").onchange=apply;
+$("vol").oninput=e=>{if(master)master.gain.value=+e.target.value;};
+
+function say(msg,cls){const s=$("status");s.textContent=msg;s.className="status "+(cls||"");}
+
+$("open").onclick=()=>{
+  const s=$("linkStatus");let u;
+  try{u=new URL($("link").value.trim());}catch{s.textContent="That doesn’t look like a link. Paste the full address.";s.className="status err";return;}
+  const ok=/(^|\.)(youtube\.com|youtu\.be|spotify\.com)$/.test(u.hostname);
+  if(!ok||u.protocol!=="https:"){s.textContent="Use a YouTube, YouTube Music or Spotify link.";s.className="status err";return;}
+  window.open(u.href,"_blank","noopener");
+  s.textContent="Opened. Press play there, then continue to step 2.";s.className="status ok";
+};
+
+if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+  $("unsupported").style.display="block";$("start").disabled=true;
+}
+
+$("start").onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({
+      video:true,
+      audio:{suppressLocalAudioPlayback:true,echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+    });
+  }catch(e){say("Capture was cancelled. Click Capture tab audio to try again.","err");return;}
+  if(!stream.getAudioTracks().length){
+    stream.getTracks().forEach(t=>t.stop());
+    say("No audio was shared. Choose a Chrome Tab (not a window or screen) and turn on Also share tab audio.","err");return;
+  }
+  ctx=new AudioContext({latencyHint:"interactive"});
+  src=ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+  filters=FREQS.map((f,i)=>{
+    const b=ctx.createBiquadFilter();
+    b.type=i===0?"lowshelf":i===FREQS.length-1?"highshelf":"peaking";
+    b.frequency.value=f;b.Q.value=1.1;b.gain.value=0;return b;
+  });
+  comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-3;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=0.003;comp.release.value=0.1;
+  master=ctx.createGain();master.gain.value=+$("vol").value;
+  analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0.8;
+  let node=src;filters.forEach(f=>{node.connect(f);node=f;});
+  node.connect(comp);comp.connect(master);master.connect(analyser);analyser.connect(ctx.destination);
+  apply();
+  stream.getTracks().forEach(t=>t.onended=stopCapture);
+  $("start").disabled=true;$("stop").disabled=false;
+  say("Live. You’re hearing the equalized sound. Mute the original tab if you also hear it directly.","ok");
+  draw();
+};
+function stopCapture(){
+  if(!stream)return;
+  cancelAnimationFrame(raf);
+  stream.getTracks().forEach(t=>t.stop());
+  ctx&&ctx.close();ctx=null;filters=[];stream=null;
+  $("start").disabled=false;$("stop").disabled=true;
+  say("Stopped. Capture again whenever you’re ready.");
+  const c=$("viz");c.getContext("2d").clearRect(0,0,c.width,c.height);
+}
+$("stop").onclick=stopCapture;
+
+const cv=$("viz"),g=cv.getContext("2d");
+function fit(){const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;}
+addEventListener("resize",fit);fit();
+const N=240,curveF=new Float32Array(N).map((_,i)=>20*Math.pow(1000,i/(N-1)));
+const mag=new Float32Array(N),ph=new Float32Array(N);
+function draw(){
+  raf=requestAnimationFrame(draw);
+  const W=cv.width,H=cv.height,r=devicePixelRatio||1,css=getComputedStyle(document.documentElement);
+  const X=f=>W*Math.log(f/20)/Math.log(1000);
+  g.clearRect(0,0,W,H);
+  const bins=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(bins);
+  const nyq=ctx.sampleRate/2;
+  g.fillStyle=css.getPropertyValue("--ink")+"22";
+  const bars=90;
+  for(let i=0;i<bars;i++){
+    const f0=20*Math.pow(1000,i/bars),f1=20*Math.pow(1000,(i+1)/bars);
+    const a=Math.floor(f0/nyq*bins.length),b=Math.max(a+1,Math.floor(f1/nyq*bins.length));
+    let m=0;for(let k=a;k<b&&k<bins.length;k++)m=Math.max(m,bins[k]);
+    const h=m/255*H*0.95;g.fillRect(X(f0)+1,H-h,X(f1)-X(f0)-2,h);
+  }
+  g.strokeStyle=css.getPropertyValue("--line");g.lineWidth=r;g.setLineDash([4*r,4*r]);
+  g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();g.setLineDash([]);
+  g.fillStyle=css.getPropertyValue("--muted");g.font=`${11*r}px sans-serif`;
+  [100,1000,10000].forEach(f=>g.fillText(fmt(f)+"Hz",X(f)+4*r,H-6*r));
+  const tot=new Float32Array(N).fill(1);
+  filters.forEach(f=>{f.getFrequencyResponse(curveF,mag,ph);for(let i=0;i<N;i++)tot[i]*=mag[i];});
+  g.strokeStyle=css.getPropertyValue("--accent");g.lineWidth=3*r;g.lineJoin="round";g.beginPath();
+  for(let i=0;i<N;i++){
+    const db=Math.max(-18,Math.min(18,20*Math.log10(tot[i])));
+    const y=H/2-db/18*(H/2-8*r);
+    i?g.lineTo(X(curveF[i]),y):g.moveTo(X(curveF[i]),y);
+  }
+  g.stroke();
+}
+</script>
+</body>
+</html>
