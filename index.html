@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tab EQ</title>
 <meta name="description" content="Paste a YouTube or Spotify link, capture the tab’s sound, and shape it with a live 10-band equalizer.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%272%200%2060%2060%27%3E%3Cdefs%3E%3Cg%20id%3D%27s%27%3E%3Cpath%20d%3D%27M31%2046%20L20%2031%20L25%2010%20L33%202%20L41%2013%20L38%2032%20L34%2046Z%27%20fill%3D%27%23000%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27miter%27/%3E%3Cpath%20d%3D%27M32%2045%20L33%204%20M31%2045%20L26%2012%20M33%2045%20L40%2015%20M31%2046%20L21%2031%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271%27/%3E%3Cpath%20d%3D%27M31%2023%20L34%2027%20L31%2031%20L28%2027Z%27%20fill%3D%27%23fff%27/%3E%3C/g%3E%3C/defs%3E%3Cg%20transform%3D%27rotate%2813%2031%2046%29%27%3E%3Cuse%20href%3D%27%23s%27/%3E%3C/g%3E%3Cpath%20d%3D%27M29%2050%20L27%2055%20M34%2051%20L34%2056%20M39%2051%20L42%2055%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%273.2%27/%3E%3Cpath%20d%3D%27M29%2050%20L27%2055%20M34%2051%20L34%2056%20M39%2051%20L42%2055%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.2%27/%3E%3Cpath%20d%3D%27M22%2047%20L27%2044%20L32%2044%20L49%2049%20L47%2051%20L31%2050%20L26%2050Z%27%20fill%3D%27%23000%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27miter%27/%3E%3Cg%20transform%3D%27rotate%28-5%2031%2046%29%27%3E%3Cuse%20href%3D%27%23s%27/%3E%3C/g%3E%3Cpath%20d%3D%27M26%2044%20L21%2038%20L14%2037%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%273.2%27/%3E%3Cpath%20d%3D%27M26%2044%20L21%2038%20L14%2037%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.2%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Pirata+One&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#000; --ink:#dcd8cc; --muted:#85857f; --line:#2b2b2a;
-  --accent:#e0182d; --ok:#9ad19a; --warn:#ff6b6b; --kick:0;
+  --accent:#e0182d; --on-accent:#fff; --ok:#9ad19a; --warn:#ff6b6b; --kick:0;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -23,11 +24,29 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 h1{font-family:"Pirata One",Georgia,serif;font-weight:400;font-size:clamp(4.5rem,16vw,9.5rem);line-height:.78;margin:0 0 0 -.03em;cursor:default;user-select:none}
 .wm-on h1{color:transparent}
 #wm{position:absolute;left:-4%;top:-45%;width:108%;height:190%;pointer-events:none}
-#state{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted);padding-bottom:6px}
+#state{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted);padding-bottom:0}
 #state::before{content:"";width:9px;height:9px;background:var(--muted);transform:scale(calc(1 + var(--kick)*.9))}
 #state.live{color:var(--ink)}
 #state.live::before{background:var(--accent)}
 
+#bf{position:absolute;left:0;top:0;width:46px;height:46px;pointer-events:none;z-index:40;will-change:transform}
+.bfw{fill:var(--accent)} .bfv{fill:none;stroke:#000;stroke-width:1} .bfs{fill:#000}
+.bfb{fill:var(--ink)} .bfa{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linejoin:miter}
+.bfo{stroke:#000;stroke-width:1.2;stroke-linejoin:miter} .bfl{fill:none;stroke:var(--ink);stroke-width:1.1}
+.hright{display:flex;align-items:center;gap:18px;padding-bottom:6px}
+.hright button{padding:7px 14px;font-size:.88rem;border-color:var(--muted)}
+.hright button:hover{border-color:var(--ink)}
+dialog{background:#000;color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:24px 26px;width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h2{font-family:"Pirata One",Georgia,serif;font-weight:400;font-size:2.6rem;line-height:.9;margin:0 0 20px}
+.olabel{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:18px}
+.sw{width:100%;aspect-ratio:1;padding:0;border:1px solid var(--line)}
+.sw:hover:not(:disabled){outline:1px solid var(--muted);outline-offset:3px}
+.sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
+.custom{display:flex;align-items:center;gap:12px;margin-bottom:24px;font-size:.9rem}
+input[type=color]{width:40px;height:40px;padding:0;border:1px solid var(--line);background:#000;border-radius:0;cursor:pointer}
+.odone{display:flex;justify-content:flex-end}
 .source{padding:20px 0;border-bottom:1px solid var(--line);display:grid;gap:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 input[type=url]{flex:1 1 300px;min-width:0;font:inherit;padding:11px 12px;border:1px solid var(--muted);border-radius:0;background:transparent;color:var(--ink);transition:border-color .15s}
@@ -36,7 +55,7 @@ input[type=url]:hover,input[type=url]:focus{border-color:var(--ink)}
 button{font:inherit;font-weight:600;padding:11px 18px;border-radius:0;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .12s,color .12s,border-color .12s}
 button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
 button:active:not(:disabled){transform:translateY(1px)}
-button.go{background:var(--accent);border-color:var(--accent);color:#fff}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.go:hover:not(:disabled){background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:disabled{opacity:.3;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -72,7 +91,7 @@ input#vol{accent-color:var(--accent);width:120px}
 .presets{display:flex;flex-wrap:wrap}
 .presets button{padding:7px 12px;font-size:.88rem;border-color:var(--muted);color:var(--ink);margin:0 -1px -1px 0}
 .presets button:hover:not(:disabled){border-color:var(--ink);position:relative}
-.presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;position:relative}
+.presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);position:relative}
 .opts{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .opts label{display:flex;gap:8px;align-items:center;font-size:.9rem}
 footer{margin-top:28px;color:var(--muted);font-size:.8rem}
@@ -88,7 +107,7 @@ footer{margin-top:28px;color:var(--muted);font-size:.8rem}
 #fs.idle .bar,#fs.idle .mark{opacity:0}
 #fs .bar button{margin:0 -1px 0 0;padding:8px 14px;font-size:.88rem;border-color:var(--muted);background:#000}
 #fs .bar button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#fs .bar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#fs .bar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #fs .bar .exit{margin-left:16px;border-color:var(--ink)}
 #fs .keys{color:var(--muted);font-size:.8rem;margin-left:16px}
 @media (max-width:560px){.fader{height:140px}.band{font-size:.66rem}input[type=range].v{width:20px}}
@@ -100,7 +119,7 @@ footer{margin-top:28px;color:var(--muted);font-size:.8rem}
   <header>
     <h1 id="title">Tab EQ</h1>
     <canvas id="wm" aria-hidden="true"></canvas>
-    <div id="state">Idle</div>
+    <div class="hright"><button id="optsBtn" aria-haspopup="dialog">Options</button><div id="state">Idle</div></div>
   </header>
 
   <div class="notice" id="unsupported">This browser can’t capture tab audio. Use Chrome or Edge on a desktop or laptop.</div>
@@ -136,6 +155,43 @@ footer{margin-top:28px;color:var(--muted);font-size:.8rem}
 
   <footer>Runs in your browser. Audio stays on your device. If you hear an echo, mute the original tab.</footer>
 </main>
+
+<svg id="bf" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="bfW">
+      <path class="bfw" d="M31 31 L24 14 L7 4 L12 17 L2 25 L15 31 L31 33Z"/>
+      <path class="bfw" d="M31 33 L15 32 L5 44 L13 46 L11 59 L23 52 L31 41Z"/>
+      <path class="bfv" d="M30 32 L9 6 M30 33 L5 27 M30 35 L8 45 M30 37 L13 56"/>
+      <path class="bfs" d="M14 17 L18 21 L14 25 L10 21Z M18 46 L21 49 L18 52 L15 49Z"/>
+    </g>
+    <g id="bfS">
+      <path class="bfw bfo" d="M31 46 L20 31 L25 10 L33 2 L41 13 L38 32 L34 46Z"/>
+      <path class="bfv" d="M32 45 L33 4 M31 45 L26 12 M33 45 L40 15 M31 46 L21 31"/>
+      <path class="bfs" d="M31 23 L34 27 L31 31 L28 27Z"/>
+    </g>
+  </defs>
+  <g id="bfTop">
+    <g id="bfL"><use href="#bfW"/></g>
+    <g id="bfR"><use href="#bfW" transform="translate(64 0) scale(-1 1)"/></g>
+    <path class="bfb" d="M32 19 L34 25 L34 44 L32 50 L30 44 L30 25Z"/>
+    <path class="bfa" d="M31 19 L27 10 L21 8 M33 19 L37 10 L43 8"/>
+  </g>
+  <g id="bfSide" opacity="0"><g id="bfFlip">
+    <g id="bfSB"><use href="#bfS"/></g>
+    <path class="bfb" d="M22 47 L27 44 L32 44 L49 49 L47 51 L31 50 L26 50Z"/>
+    <path class="bfl" d="M29 50 L27 55 M34 51 L34 56 M39 51 L42 55"/>
+    <g id="bfSF"><use href="#bfS"/></g>
+    <path class="bfa" d="M26 44 L21 38 L14 37"/>
+  </g></g>
+</svg>
+
+<dialog id="opts" aria-labelledby="optsTitle">
+  <h2 id="optsTitle">Options</h2>
+  <p class="olabel">Highlight color</p>
+  <div class="swatches" id="swatches"></div>
+  <div class="custom"><label for="customColor">Custom</label><input type="color" id="customColor" value="#e0182d"></div>
+  <div class="odone"><button id="optsClose" class="go">Done</button></div>
+</dialog>
 
 <div id="fs" role="dialog" aria-label="Full-screen visualizer">
   <canvas id="fscv"></canvas>
@@ -483,7 +539,7 @@ document.addEventListener("fullscreenchange",()=>{
 addEventListener("resize",()=>{if(fsOn)sizeFS();});
 fs.addEventListener("mousemove",wake);fs.addEventListener("pointerdown",wake);
 addEventListener("keydown",e=>{
-  if(e.target.matches&&e.target.matches("input"))return;
+  if($("opts").open||(e.target.matches&&e.target.matches("input")))return;
   if(e.key==="f"||e.key==="F"){fsOn?document.exitFullscreen():enterFS();}
   else if(fsOn){
     if(e.key==="ArrowRight")setMode(mode+1);
@@ -659,6 +715,86 @@ addEventListener("mousemove",e=>{const b=wm.getBoundingClientRect();pmx=e.client
 document.addEventListener("mouseleave",()=>{pmx=pmy=-999;});
 let wmT;addEventListener("resize",()=>{clearTimeout(wmT);wmT=setTimeout(buildWM,150);});
 (document.fonts&&document.fonts.load?document.fonts.load('100px "Pirata One"'):Promise.resolve()).catch(()=>{}).then(()=>{buildWM();wmLoop();});
+
+/* ---------- Butterfly: drifts around the top, now and then lands (side-on) on "Open in new tab" ---------- */
+(function(){
+  const el=$("bf"),WL=$("bfL"),WR=$("bfR"),TOP=$("bfTop"),SIDE=$("bfSide"),FLIP=$("bfFlip"),SF=$("bfSF"),SB=$("bfSB"),SZ=46;
+  if(reduce){el.style.display="none";return;}
+  const rnd=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+  const area=()=>({w:document.documentElement.clientWidth,h:Math.min(380,Math.max(220,innerHeight*0.5))});
+  let a=area(),x=rnd(60,Math.max(120,a.w*0.7)),y=rnd(60,a.h-40),vx=0,vy=0,ang=0,tx=x,ty=y,st="fly",side=0;
+  let now=performance.now()/1000,last=now,retarget=0,nextLand=now+rnd(7,11),perchEnd=0,ph=0,fx=0.5;
+  /* when perched, its feet sit on the top edge of the button */
+  const spot=()=>{const b=$("open").getBoundingClientRect();return{x:b.left+scrollX+b.width*fx,y:b.top+scrollY-SZ*0.375};};
+  const turn=(from,to)=>{let d=(to-from)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
+  const newTarget=()=>{a=area();tx=rnd(40,a.w-80);ty=rnd(30,a.h-30);retarget=now+rnd(1.2,2.8);};
+  function frame(){
+    requestAnimationFrame(frame);
+    now=performance.now()/1000;const dt=Math.min(0.05,now-last);last=now;
+    let freq=5,want=ang;
+    if(st==="fly"){
+      if(now>retarget)newTarget();
+      const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1,k=1-Math.exp(-dt*1.6);
+      vx+=(dx/d*95-vx)*k;vy+=(dy/d*95-vy)*k;
+      x+=vx*dt+Math.cos(now*6.3)*dt*16;y+=vy*dt+Math.sin(now*9)*dt*28;
+      if(Math.hypot(vx,vy)>12)want=Math.atan2(vy,vx)+Math.PI/2;
+      freq=5+2*Math.sin(now*0.9);
+      if(now>nextLand){st="approach";fx=0.25+Math.random()*0.5;}
+    }else if(st==="approach"){
+      const sp=spot(),dx=sp.x-x,dy=sp.y-y,d=Math.hypot(dx,dy),k=1-Math.exp(-dt*1.8),wob=Math.min(1,d/120);
+      x+=dx*k+Math.cos(now*6.3)*dt*16*wob;y+=dy*k+Math.sin(now*9)*dt*28*wob;
+      want=d>30?Math.atan2(dy,dx)+Math.PI/2:0;freq=3+3*wob;
+      if(d<2.5){
+        st="perch";perchEnd=now+rnd(4,8);
+        FLIP.setAttribute("transform",Math.random()<0.5?"":"translate(64 0) scale(-1 1)");
+      }
+    }else{
+      const sp=spot();x=sp.x;y=sp.y;want=0;freq=0.55;
+      if(now>perchEnd){st="fly";vx=rnd(-60,60);vy=-90;newTarget();nextLand=now+rnd(16,30);}
+    }
+    x=Math.max(10,Math.min(document.documentElement.clientWidth-10,x));
+    ang+=turn(ang,want)*(1-Math.exp(-dt*5));
+    ph+=dt*TAU*freq;
+    /* swap between the top-down flying pose and the side-on resting pose */
+    side+=((st==="perch"?1:0)-side)*(1-Math.exp(-dt*9));
+    TOP.setAttribute("opacity",(1-side).toFixed(2));SIDE.setAttribute("opacity",side.toFixed(2));
+    el.style.transform=`translate(${(x-SZ/2).toFixed(1)}px,${(y-SZ/2).toFixed(1)}px) rotate(${ang.toFixed(3)}rad)`;
+    const sc=0.6+0.4*Math.cos(ph),t=`translate(32 0) scale(${sc.toFixed(3)} 1) translate(-32 0)`;
+    WL.setAttribute("transform",t);WR.setAttribute("transform",t);
+    /* resting wings slowly open and close */
+    const f=0.5+0.5*Math.cos(ph);
+    SB.setAttribute("transform",`rotate(${(8+10*f).toFixed(1)} 31 46)`);
+    SF.setAttribute("transform",`rotate(${(-(2+5*f)).toFixed(1)} 31 46)`);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- Options: highlight color ---------- */
+const COLORS=[["Red","#e0182d"],["Orange","#ff5a00"],["Gold","#d9a400"],["Green","#19c24a"],["Cyan","#00b8d9"],["Blue","#2f5bff"],["Violet","#8a3dff"],["Magenta","#e0188f"]];
+const swEl=$("swatches");
+COLORS.forEach(([name,hex])=>{
+  const b=document.createElement("button");b.className="sw";b.dataset.c=hex;b.style.background=hex;
+  b.setAttribute("aria-label",name);b.title=name;b.setAttribute("aria-pressed","false");
+  b.onclick=()=>setAccent(hex,true);swEl.appendChild(b);
+});
+function setAccent(hex,save){
+  const n=parseInt(hex.slice(1),16),R=n>>16,G=(n>>8)&255,B=n&255,lum=(0.299*R+0.587*G+0.114*B)/255;
+  const root=document.documentElement.style;
+  root.setProperty("--accent",hex);root.setProperty("--on-accent",lum>0.6?"#000":"#fff");
+  $("customColor").value=hex;
+  [...swEl.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===hex));
+  if(save){try{localStorage.setItem("tabeq-accent",hex);}catch(e){}}
+}
+$("customColor").addEventListener("input",e=>setAccent(e.target.value.toLowerCase(),true));
+$("optsBtn").onclick=()=>$("opts").showModal();
+$("optsClose").onclick=()=>$("opts").close();
+$("opts").addEventListener("click",e=>{
+  const r=e.currentTarget.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();
+});
+let savedAccent=null;
+try{savedAccent=localStorage.getItem("tabeq-accent");}catch(e){}
+setAccent(/^#[0-9a-f]{6}$/i.test(savedAccent||"")?savedAccent.toLowerCase():"#e0182d",false);
 </script>
 </body>
 </html>
